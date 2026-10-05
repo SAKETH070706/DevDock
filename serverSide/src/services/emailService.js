@@ -12,8 +12,8 @@ export const sendOTPEmail = async (email, otp) => {
   try {
     await apiInstance.sendTransacEmail({
       sender: {
-        email: process.env.SENDER_EMAIL,
-        name: process.env.SENDER_NAME,
+        email: process.env.BREVO_SENDER_EMAIL || process.env.SENDER_EMAIL,
+        name: process.env.BREVO_SENDER_NAME || process.env.SENDER_NAME,
       },
       to: [{ email }],
       subject: "DevDock Email Verification OTP",
@@ -38,8 +38,8 @@ export const sendPasswordResetEmail = async (email, otp) => {
   try {
     await apiInstance.sendTransacEmail({
       sender: {
-        email: process.env.SENDER_EMAIL,
-        name: process.env.SENDER_NAME,
+        email: process.env.BREVO_SENDER_EMAIL || process.env.SENDER_EMAIL,
+        name: process.env.BREVO_SENDER_NAME || process.env.SENDER_NAME,
       },
       to: [{ email }],
       subject: "DevDock Password Reset OTP",
