@@ -1,0 +1,38 @@
+name: Deploy DevDock Backend
+
+on:
+  push:
+    branches: [main]
+    paths: ["serverSide/**"]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-southeast-2
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push image to ECR
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          docker build -t $REGISTRY/devdock-backend:latest ./serverSide
+          docker push $REGISTRY/devdock-backend:latest
+
+      - name: Restart container on EC2
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          aws ssm send-command \
+            --instance-ids "${{ secrets.EC2_INSTANCE_ID }}" \
+            --document-name "AWS-RunShellScript" \
+            --parameters 'commands=["sudo docker pull '"$REGISTRY"'/devdock-backend:latest","sudo docker rm -f devdock-backend || true","sudo docker run -d --name devdock-backend --restart unless-stopped -p 127.0.0.1:5001:5001 --env-file /run/devdock.env '"$REGISTRY"'/devdock-backend:latest"]'

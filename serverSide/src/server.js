@@ -1,6 +1,7 @@
 import dns from "dns";
-dns.setServers(["8.8.8.8", "8.8.4.4"]);
-
+if (process.env.NODE_ENV !== "production") {
+  dns.setServers(["8.8.8.8", "8.8.4.4"]);
+}
 import dotenv from "dotenv";
 dotenv.config();
 import jwt from "jsonwebtoken";
@@ -9,7 +10,8 @@ import express from "express";
 import cors from "cors";
 import http from "http";
 import {Server} from "socket.io";
-import {connectRedis} from "./config/redis.js";
+import { createAdapter } from "@socket.io/redis-adapter";
+import redis, {connectRedis} from "./config/redis.js";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import roomRoutes  from "./routes/roomRoutes.js";
@@ -38,11 +40,19 @@ app.use(express.json());
 await connectDB();
 await connectRedis();
 
+const pubClient = redis.duplicate();
+const subClient = redis.duplicate();
+pubClient.on("error", (err) => console.error("Redis pubClient error:", err));
+subClient.on("error", (err) => console.error("Redis subClient error:", err));
+io.adapter(createAdapter(pubClient, subClient));
+
 app.use((req, res, next) => {
     req._arrivalTime = process.hrtime.bigint();
     next();
 });
-
+app.get("/health", (req, res) => {
+  res.status(200).json({ status: "healthy", uptime: process.uptime() });
+});
 app.use("/api/auth", authRoutes);
 app.use("/api/rooms",roomRoutes);
 app.use("/api/compiler",compilerRoutes);
