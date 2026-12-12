@@ -1,0 +1,58 @@
+mkdir -p .github/workflows
+
+cat <<'EOF' > .github/workflows/deploy-frontend.yml
+name: Deploy DevDock Frontend to S3 + CloudFront
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "clientSide/**"
+      - ".github/workflows/deploy-frontend.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: clientSide/package-lock.json
+
+      - name: Install dependencies
+        working-directory: clientSide
+        run: npm ci
+
+      - name: Build production bundle
+        working-directory: clientSide
+        env:
+          VITE_API_URL: https://devdock-api.16-179-116-166.sslip.io/api
+          VITE_SOCKET_URL: https://devdock-api.16-179-116-166.sslip.io
+        run: npm run build
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ap-southeast-2
+
+      - name: Sync dist/ to S3
+        run: aws s3 sync clientSide/dist s3://devdock-frontend-saketh --delete
+
+      - name: Invalidate CloudFront cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}" \
+            --paths "/*"
+EOF
