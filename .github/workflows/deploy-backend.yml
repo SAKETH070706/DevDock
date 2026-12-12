@@ -35,4 +35,4 @@ jobs:
           aws ssm send-command \
             --instance-ids "${{ secrets.EC2_INSTANCE_ID }}" \
             --document-name "AWS-RunShellScript" \
-            --parameters 'commands=["sudo docker pull '"$REGISTRY"'/devdock-backend:latest","sudo docker rm -f devdock-backend || true","sudo docker run -d --name devdock-backend --restart unless-stopped -p 127.0.0.1:5001:5001 --env-file /run/devdock.env '"$REGISTRY"'/devdock-backend:latest"]'
+            --parameters 'commands=["aws ecr get-login-password --region ap-southeast-2 | sudo docker login --username AWS --password-stdin '"$REGISTRY"'","sudo docker pull '"$REGISTRY"'/devdock-backend:latest","sudo docker rm -f devdock-backend || true","sudo docker run -d --name devdock-backend --restart unless-stopped -p 127.0.0.1:5001:5001 --env-file /run/devdock.env '"$REGISTRY"'/devdock-backend:latest"]'
