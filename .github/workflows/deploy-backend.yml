@@ -3,7 +3,9 @@ name: Deploy DevDock Backend
 on:
   push:
     branches: [main]
-    paths: ["serverSide/**"]
+    paths:
+      - "serverSide/**"
+      - ".github/workflows/deploy-backend.yml"
   workflow_dispatch:
 
 jobs:
